@@ -1,0 +1,28 @@
+{
+	"node": "n8n-nodes-orimora.orimora",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Productivity", "Communication"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://docs.orimora.com/api/authentication"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://docs.orimora.com/integrations/n8n"
+			}
+		],
+		"generic": [
+			{
+				"label": "Orimora API Reference",
+				"url": "https://docs.orimora.com/api"
+			}
+		]
+	},
+	"subcategories": {
+		"Productivity": ["Knowledge Management"]
+	},
+	"alias": ["orimora", "document", "collection", "knowledge base", "wiki", "notes"]
+}

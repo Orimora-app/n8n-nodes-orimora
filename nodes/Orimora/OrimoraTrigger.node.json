@@ -1,0 +1,19 @@
+{
+	"node": "n8n-nodes-orimora.orimoraTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Productivity", "Communication"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://docs.orimora.com/api/authentication"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://docs.orimora.com/integrations/n8n"
+			}
+		]
+	},
+	"alias": ["orimora", "knowledge base", "documents", "wiki", "trigger"]
+}
