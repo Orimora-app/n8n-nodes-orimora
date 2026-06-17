@@ -1,34 +1,35 @@
 name: Publish to npm
 
+# DEFERRED until open beta — the npm release of the n8n node is intentionally NOT
+# automated yet (decision 2026-06-17). Trigger is manual-only so a `v*` tag push
+# does NOT publish. For open beta: restore the tag trigger below, set the NPM_TOKEN
+# secret, and finalise the package scope (currently @defcon1702/n8n-nodes-orimora).
 on:
-    push:
-        tags:
-            - 'v*.*.*'
+  workflow_dispatch:
+  # push:
+  #   tags:
+  #     - 'v*.*.*'
 
 permissions:
-    contents: read
-    id-token: write # required for npm provenance
+  contents: read
+  id-token: write # required for npm provenance
 
 jobs:
-    publish:
-        name: Publish
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '20'
-                  registry-url: 'https://registry.npmjs.org'
-                  cache: npm
-
-            - name: Install dependencies
-              run: npm ci
-
-            - name: Build
-              run: npm run build
-
-            - name: Publish with provenance
-              run: npm publish --provenance --access public
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Publish with provenance
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
