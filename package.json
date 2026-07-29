@@ -40,7 +40,7 @@
 	"devDependencies": {
 		"@types/node": "^20.19.39",
 		"copyfiles": "^2.4.1",
-		"eslint": "^8.0.0",
+		"eslint": "^10.8.0",
 		"n8n-workflow": "^2.16.0",
 		"typescript": "^5.9.3"
 	},
