@@ -19,13 +19,12 @@
 		"type": "git",
 		"url": "https://github.com/Orimora-app/n8n-nodes-orimora"
 	},
-	"main": "index.js",
 	"scripts": {
-		"build": "tsc && npm run copy-icons",
-		"copy-icons": "copyfiles -u 1 'nodes/**/*.svg' dist/",
+		"build": "tsc && node scripts/copy-assets.mjs",
 		"dev": "tsc --watch",
 		"lint": "eslint nodes credentials --ext .ts",
-		"prepublishOnly": "npm run build"
+		"prepublishOnly": "npm run build",
+		"prebuild": "node scripts/clean.mjs"
 	},
 	"n8n": {
 		"n8nNodesApiVersion": 1,
@@ -39,7 +38,6 @@
 	},
 	"devDependencies": {
 		"@types/node": "^20.19.39",
-		"copyfiles": "^2.4.1",
 		"eslint": "^8.0.0",
 		"n8n-workflow": "^2.16.0",
 		"typescript": "^5.9.3"
@@ -52,8 +50,6 @@
 		"uuid": "^11.1.1"
 	},
 	"files": [
-		"dist",
-		"nodes",
-		"credentials"
+		"dist"
 	]
 }
