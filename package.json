@@ -21,10 +21,11 @@
 	},
 	"scripts": {
 		"build": "tsc && node scripts/copy-assets.mjs",
+		"prebuild": "node scripts/clean.mjs",
 		"dev": "tsc --watch",
-		"lint": "eslint nodes credentials --ext .ts",
-		"prepublishOnly": "npm run build",
-		"prebuild": "node scripts/clean.mjs"
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"prepublishOnly": "npm run lint && npm run build"
 	},
 	"n8n": {
 		"n8nNodesApiVersion": 1,
@@ -37,10 +38,13 @@
 		]
 	},
 	"devDependencies": {
+		"@n8n/eslint-plugin-community-nodes": "^1.6.1",
 		"@types/node": "^20.19.39",
-		"eslint": "^8.0.0",
-		"n8n-workflow": "^2.16.0",
-		"typescript": "^5.9.3"
+		"eslint": "^9.29.0",
+		"eslint-plugin-n8n-nodes-base": "^2.0.0",
+		"n8n-workflow": "^2.50.10",
+		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.76.0"
 	},
 	"peerDependencies": {
 		"n8n-workflow": "*"
