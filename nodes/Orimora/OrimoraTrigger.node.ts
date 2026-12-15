@@ -9,6 +9,8 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
+import { orimoraApiRequest } from './GenericFunctions';
+
 /** All event types exposed by the Orimora webhook system (see WEBHOOK_EVENTS server-side). */
 const ORIMORA_EVENTS = [
 	'document.created',
@@ -90,18 +92,13 @@ export class OrimoraTrigger implements INodeType {
 				const webhookData = this.getWorkflowStaticData('node');
 				if (!webhookData.webhookId) return false;
 
-				const credentials = await this.getCredentials('orimoraApi');
-				const baseUrl = (credentials.baseUrl as string).replace(/\/$/, '');
-
-				const response = await this.helpers.httpRequest({
+				const response = await orimoraApiRequest<{ data?: Array<{ id: string }> }>(this, {
 					method: 'GET',
-					url: `${baseUrl}/api/v1/webhooks`,
-					headers: { Authorization: `Bearer ${credentials.apiKey}` },
+					url: '/api/v1/webhooks',
+					json: true,
 				});
 
-				const webhooks =
-					(response as { data: Array<{ id: string; url: string }> }).data ?? [];
-				return webhooks.some((wh) => wh.id === webhookData.webhookId);
+				return (response.data ?? []).some((wh) => wh.id === webhookData.webhookId);
 			},
 
 			/** Registers a new webhook in Orimora and stores its ID + secret. */
@@ -110,24 +107,16 @@ export class OrimoraTrigger implements INodeType {
 				const events = this.getNodeParameter('events') as OrimoraEvent[];
 				const webhookName = this.getNodeParameter('webhookName') as string;
 
-				const credentials = await this.getCredentials('orimoraApi');
-				const baseUrl = (credentials.baseUrl as string).replace(/\/$/, '');
+				const result = await orimoraApiRequest<{ data?: { id: string; secret: string } }>(
+					this,
+					{
+						method: 'POST',
+						url: '/api/webhooks.create',
+						body: { name: webhookName, url: webhookUrl, events },
+						json: true,
+					}
+				);
 
-				const response = await this.helpers.httpRequest({
-					method: 'POST',
-					url: `${baseUrl}/api/webhooks.create`,
-					headers: {
-						Authorization: `Bearer ${credentials.apiKey}`,
-						'Content-Type': 'application/json',
-					},
-					body: JSON.stringify({
-						name: webhookName,
-						url: webhookUrl,
-						events,
-					}),
-				});
-
-				const result = response as { data?: { id: string; secret: string } };
 				if (!result.data?.id) {
 					throw new NodeOperationError(
 						this.getNode(),
@@ -146,21 +135,20 @@ export class OrimoraTrigger implements INodeType {
 				const webhookData = this.getWorkflowStaticData('node');
 				if (!webhookData.webhookId) return true;
 
-				const credentials = await this.getCredentials('orimoraApi');
-				const baseUrl = (credentials.baseUrl as string).replace(/\/$/, '');
-
 				try {
-					await this.helpers.httpRequest({
+					await orimoraApiRequest(this, {
 						method: 'POST',
-						url: `${baseUrl}/api/webhooks.delete`,
-						headers: {
-							Authorization: `Bearer ${credentials.apiKey}`,
-							'Content-Type': 'application/json',
-						},
-						body: JSON.stringify({ id: webhookData.webhookId }),
+						url: '/api/webhooks.delete',
+						body: { id: webhookData.webhookId },
+						json: true,
 					});
-				} catch {
-					// Log but don't throw – the webhook may already be gone
+				} catch (error) {
+					// Deactivating must not fail because the webhook is already gone
+					// or the instance is unreachable — record it and clear local state.
+					this.logger.warn('Could not delete the Orimora webhook; it may already be gone', {
+						webhookId: webhookData.webhookId,
+						reason: error instanceof Error ? error.message : String(error),
+					});
 				}
 
 				delete webhookData.webhookId;

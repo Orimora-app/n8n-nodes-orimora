@@ -8,7 +8,9 @@ import type {
 	ILoadOptionsFunctions,
 	INodePropertyOptions,
 } from 'n8n-workflow';
-import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+
+import { orimoraApiRequest } from './GenericFunctions';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -20,12 +22,10 @@ async function orimoraRequest(
 	method: IHttpRequestMethods,
 	path: string,
 	body?: IDataObject,
-	qs?: Record<string, string | number | boolean | string[]>
+	qs?: Record<string, string | number | boolean | string[]>,
+	notFoundMessage?: string
 ): Promise<IDataObject> {
-	const credentials = await ctx.getCredentials('orimoraApi');
-	const baseUrl = (credentials.baseUrl as string).replace(/\/$/, '');
-
-	const url = new URL(`${baseUrl}${path}`);
+	const params = new URLSearchParams();
 	if (qs) {
 		for (const [key, value] of Object.entries(qs)) {
 			if (value === undefined || value === '') continue;
@@ -33,23 +33,25 @@ async function orimoraRequest(
 			// with searchParams.getAll for multi-value AND filters.
 			if (Array.isArray(value)) {
 				for (const v of value) {
-					if (v !== undefined && v !== '') url.searchParams.append(key, String(v));
+					if (v !== undefined && v !== '') params.append(key, String(v));
 				}
 			} else {
-				url.searchParams.set(key, String(value));
+				params.set(key, String(value));
 			}
 		}
 	}
+	const query = params.toString();
 
-	return ctx.helpers.httpRequest({
-		method,
-		url: url.toString(),
-		headers: {
-			Authorization: `Bearer ${credentials.apiKey}`,
-			'Content-Type': 'application/json',
+	return orimoraApiRequest<IDataObject>(
+		ctx,
+		{
+			method,
+			url: query ? `${path}?${query}` : path,
+			json: true,
+			...(body !== undefined ? { body } : {}),
 		},
-		...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-	}) as Promise<IDataObject>;
+		notFoundMessage
+	);
 }
 
 /** Wraps one-or-many plain objects as n8n execution items. */
@@ -555,9 +557,16 @@ export class Orimora implements INodeType {
 						json: { error: err instanceof Error ? err.message : String(err) },
 						pairedItem: { item: i },
 					});
-				} else {
-					throw err;
+					continue;
 				}
+				// Request failures already arrive as NodeApiError; anything else
+				// (e.g. an invalid parameter value) is wrapped so n8n can attribute
+				// it to this node and item.
+				const error =
+					err instanceof NodeApiError || err instanceof NodeOperationError
+						? err
+						: new NodeOperationError(this.getNode(), err as Error, { itemIndex: i });
+				throw error;
 			}
 		}
 
@@ -718,22 +727,15 @@ async function executeCollectionOperation(
 			// F-17-002: O(1) direct lookup via the v1 single-collection endpoint.
 			// Server responds 404 for unknown IDs *and* for restricted-mode API keys
 			// without access — both surface to the user as a NodeOperationError.
-			try {
-				const res = await orimoraRequest(
-					ctx,
-					'GET',
-					`/api/v1/collections/${encodeURIComponent(id)}`
-				);
-				return toItems((res as { data: IDataObject }).data, i);
-			} catch (err) {
-				const status =
-					(err as { statusCode?: number; httpCode?: number })?.statusCode ??
-					(err as { httpCode?: number })?.httpCode;
-				if (status === 404) {
-					throw new NodeOperationError(ctx.getNode(), `Collection not found: ${id}`);
-				}
-				throw err;
-			}
+			const res = await orimoraRequest(
+				ctx,
+				'GET',
+				`/api/v1/collections/${encodeURIComponent(id)}`,
+				undefined,
+				undefined,
+				`Collection not found: ${id}`
+			);
+			return toItems((res as { data: IDataObject }).data, i);
 		}
 
 		case 'export':
@@ -767,19 +769,17 @@ async function exportCollection(ctx: IExecuteFunctions, i: number): Promise<INod
 	const format = ctx.getNodeParameter('exportFormat', i, 'zip') as string;
 	const binaryProperty = ctx.getNodeParameter('binaryProperty', i, 'data') as string;
 
-	const credentials = await ctx.getCredentials('orimoraApi');
-	const baseUrl = (credentials.baseUrl as string).replace(/\/$/, '');
-	const url = new URL(`${baseUrl}/api/v1/collections.export`);
-	url.searchParams.set('id', id);
-	url.searchParams.set('format', format);
+	const query = new URLSearchParams({ id, format });
 
-	const response = (await ctx.helpers.httpRequest({
+	const response = await orimoraApiRequest<{
+		body: Buffer | ArrayBuffer;
+		headers: Record<string, string>;
+	}>(ctx, {
 		method: 'GET',
-		url: url.toString(),
-		headers: { Authorization: `Bearer ${credentials.apiKey}` },
+		url: `/api/v1/collections.export?${query.toString()}`,
 		encoding: 'arraybuffer',
 		returnFullResponse: true,
-	})) as { body: Buffer | ArrayBuffer; headers: Record<string, string> };
+	});
 
 	const buffer = Buffer.isBuffer(response.body)
 		? response.body
