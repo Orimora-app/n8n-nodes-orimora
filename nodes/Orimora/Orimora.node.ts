@@ -8,7 +8,7 @@ import type {
 	ILoadOptionsFunctions,
 	INodePropertyOptions,
 } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -70,8 +70,9 @@ export class Orimora implements INodeType {
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description: 'Interact with documents, collections and tags in Orimora',
 		defaults: { name: 'Orimora' },
-		inputs: ['main'],
-		outputs: ['main'],
+		usableAsTool: true,
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [{ name: 'orimoraApi', required: true }],
 		properties: [
 			// ── Resource ────────────────────────────────────────────────────────
@@ -166,7 +167,7 @@ export class Orimora implements INodeType {
 						name: 'Get Many',
 						value: 'getAll',
 						action: 'Get many collections',
-						description: 'List all accessible collections',
+						description: 'List many accessible collections',
 					},
 				],
 				default: 'getAll',
@@ -190,7 +191,7 @@ export class Orimora implements INodeType {
 						name: 'Get Many',
 						value: 'getAll',
 						action: 'Get many tags',
-						description: 'List all visible tags',
+						description: 'List many visible tags',
 					},
 				],
 				default: 'getAll',
@@ -308,7 +309,7 @@ export class Orimora implements INodeType {
 				name: 'limit',
 				type: 'number',
 				typeOptions: { minValue: 1, maxValue: 100 },
-				default: 25,
+				default: 50,
 				displayOptions: {
 					show: { resource: ['document'], operation: ['getAll'], returnAll: [false] },
 				},
@@ -336,18 +337,19 @@ export class Orimora implements INodeType {
 							'Return only documents from this collection. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 					},
 					{
+						displayName: 'In Trash',
+						name: 'deleted',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to list soft-deleted documents (the trash) instead of active ones',
+					},
+					{
 						displayName: 'Parent Document ID',
 						name: 'parentDocumentId',
 						type: 'string',
 						default: '',
 						description: 'Return only the direct children of this document',
-					},
-					{
-						displayName: 'Title',
-						name: 'title',
-						type: 'string',
-						default: '',
-						description: 'Exact title match (case-insensitive) — for targeted lookups',
 					},
 					{
 						displayName: 'Status',
@@ -371,12 +373,11 @@ export class Orimora implements INodeType {
 							'Return only documents carrying ALL of these tags (by name, case-insensitive)',
 					},
 					{
-						displayName: 'In Trash',
-						name: 'deleted',
-						type: 'boolean',
-						default: false,
-						description:
-							'Whether to list soft-deleted documents (the trash) instead of active ones',
+						displayName: 'Title',
+						name: 'title',
+						type: 'string',
+						default: '',
+						description: 'Exact title match (case-insensitive) — for targeted lookups',
 					},
 					{
 						displayName: 'Updated Since',
@@ -669,7 +670,7 @@ async function getAllDocuments(ctx: IExecuteFunctions, i: number): Promise<INode
 	const incremental = qs.updatedSince !== undefined;
 
 	if (!returnAll) {
-		qs.limit = ctx.getNodeParameter('limit', i, 25) as number;
+		qs.limit = ctx.getNodeParameter('limit', i, 50) as number;
 		const res = await orimoraRequest(ctx, 'GET', '/api/v1/documents', undefined, qs);
 		return toItems((res as { data: IDataObject[] }).data ?? [], i);
 	}
