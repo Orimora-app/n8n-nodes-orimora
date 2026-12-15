@@ -6,18 +6,18 @@
 	"resources": {
 		"credentialDocumentation": [
 			{
-				"url": "https://docs.orimora.com/api/authentication"
+				"url": "https://docs.orimora.com/guides/api-overview/#authentication"
 			}
 		],
 		"primaryDocumentation": [
 			{
-				"url": "https://docs.orimora.com/integrations/n8n"
+				"url": "https://docs.orimora.com/guides/n8n/"
 			}
 		],
 		"generic": [
 			{
 				"label": "Orimora API Reference",
-				"url": "https://docs.orimora.com/api"
+				"url": "https://docs.orimora.com/api/"
 			}
 		]
 	},
