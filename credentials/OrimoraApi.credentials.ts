@@ -1,5 +1,6 @@
 import type {
 	IAuthenticateGeneric,
+	Icon,
 	ICredentialTestRequest,
 	ICredentialType,
 	INodeProperties,
@@ -8,7 +9,8 @@ import type {
 export class OrimoraApi implements ICredentialType {
 	name = 'orimoraApi';
 	displayName = 'Orimora API';
-	documentationUrl = 'https://docs.orimora.com/api';
+	icon: Icon = 'file:../nodes/Orimora/orimora.svg';
+	documentationUrl = 'https://docs.orimora.com/guides/api-overview/#authentication';
 
 	properties: INodeProperties[] = [
 		{
@@ -24,9 +26,11 @@ export class OrimoraApi implements ICredentialType {
 			displayName: 'Base URL',
 			name: 'baseUrl',
 			type: 'string',
-			default: 'https://app.orimora.com',
+			default: '',
+			placeholder: 'https://wiki.example.com',
 			required: true,
-			description: 'Base URL of your Orimora instance (no trailing slash)',
+			description:
+				'Address of your own Orimora instance, including the protocol. Orimora is self-hosted, so there is no shared default.',
 		},
 	];
 
@@ -41,7 +45,7 @@ export class OrimoraApi implements ICredentialType {
 
 	test: ICredentialTestRequest = {
 		request: {
-			baseURL: '={{$credentials.baseUrl}}',
+			baseURL: '={{$credentials.baseUrl.trim().replace(new RegExp("/+$"), "")}}',
 			url: '/api/v1/me',
 			method: 'GET',
 		},
