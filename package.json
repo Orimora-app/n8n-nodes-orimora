@@ -1,5 +1,5 @@
 {
-	"name": "@defcon1702/n8n-nodes-orimora",
+	"name": "n8n-nodes-orimora",
 	"version": "0.2.0",
 	"description": "n8n community node for Orimora – the open-source team knowledge base.",
 	"keywords": [
