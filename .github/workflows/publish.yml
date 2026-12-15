@@ -1,18 +1,39 @@
 name: Publish to npm
 
-# DEFERRED until open beta — the npm release of the n8n node is intentionally NOT
-# automated yet (decision 2026-06-17). Trigger is manual-only so a `v*` tag push
-# does NOT publish. For open beta: restore the tag trigger below, set the NPM_TOKEN
-# secret, and finalise the package scope (currently @defcon1702/n8n-nodes-orimora).
+# Publishes `n8n-nodes-orimora` to the public npm registry with a provenance
+# statement. n8n only verifies community nodes that were published from GitHub
+# Actions with provenance, so releases must go through this workflow and never
+# through `npm publish` on a local machine.
+#
+# Triggers
+#   - Push of a tag `v<version>` (e.g. v0.2.0): publishes. The tag has to match
+#     the version in package.json, otherwise the run fails before publishing.
+#   - Manual run: a dry run by default. It builds, lints and lists what would be
+#     published. Untick "Dry run" to publish from the selected ref.
+#
+# Prerequisites
+#   - The repository must be public. npm rejects provenance from private
+#     repositories.
+#   - npm authentication, one of:
+#       a) Trusted publisher (no secret): on npmjs.com open the package settings
+#          and add this repository with the workflow file name `publish.yml`.
+#          Leave the NPM_TOKEN secret unset.
+#       b) Token: store a granular npm access token with publish rights as the
+#          repository secret NPM_TOKEN.
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
-  # push:
-  #   tags:
-  #     - 'v*.*.*'
+    inputs:
+      dry_run:
+        description: 'Dry run (do not publish)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
-  id-token: write # required for npm provenance
+  id-token: write # mints the OIDC token for provenance and trusted publishing
 
 jobs:
   publish:
@@ -22,14 +43,30 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
+          # Trusted publishing needs npm 11.5.1 or newer, which ships with Node 24.
+          node-version: '24'
           cache: npm
+      - name: Check that the tag matches the package version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
       - name: Install dependencies
         run: npm ci --ignore-scripts
-      - name: Build
-        run: npm run build
-      - name: Publish with provenance
-        run: npm publish --provenance --access public
+      - name: Publish
+        # `prepublishOnly` runs lint and build first, for the dry run as well.
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            npm publish --dry-run --access public
+          else
+            npm publish --provenance --access public
+          fi
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
