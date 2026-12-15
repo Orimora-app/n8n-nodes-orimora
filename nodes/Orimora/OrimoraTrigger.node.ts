@@ -7,7 +7,7 @@ import type {
 	IWebhookResponseData,
 	IDataObject,
 } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 /** All event types exposed by the Orimora webhook system (see WEBHOOK_EVENTS server-side). */
 const ORIMORA_EVENTS = [
@@ -42,7 +42,7 @@ export class OrimoraTrigger implements INodeType {
 			'Starts a workflow when Orimora emits an event (document or collection changes)',
 		defaults: { name: 'Orimora Trigger' },
 		inputs: [],
-		outputs: ['main'],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'orimoraApi',
