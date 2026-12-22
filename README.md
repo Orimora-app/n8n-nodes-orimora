@@ -127,6 +127,14 @@ To try the node in a local n8n, `docker compose up --build` builds the node from
 
 Releases are published to npm by the `Publish to npm` GitHub Actions workflow when a `v<version>` tag is pushed.
 
+## Contributing
+
+Contributions are welcome. Please read the
+[contributing guide](https://github.com/Orimora-app/.github/blob/main/CONTRIBUTING.md)
+first: open an issue before larger changes, target the `dev` branch and sign off
+your commits (`git commit -s`). Security issues are reported privately, see the
+[security policy](https://github.com/Orimora-app/.github/blob/main/SECURITY.md).
+
 ## License
 
 MIT
